@@ -7,7 +7,7 @@ Upstream: []() — licence **LGPL-3.0-only**.
 | | |
 |---|---|
 | Upstream mod | AmbientSounds |
-| Ported to | Horizon 0b14f8a, Minecraft Java 26.3, mod API `0.2` |
+| Ported to | Horizon 334d6d2, Minecraft Java 26.3, mod API `0.2` |
 | Package | `ambientsounds.hmod` (install it with the Horizon launcher) |
 | Licence | **LGPL-3.0-only** — the upstream mod's licence; see [Licence and credit](#licence-and-credit) |
 
@@ -17,7 +17,7 @@ The port's behaviour is recorded in the repository's `notes.md` (the campaign's 
 
 ## Not yet ported
 
-No omissions are recorded for this slice; `notes.md` is the authoritative list.
+The local port supplies two looping tracks, cave and wind, alongside vanilla music. The other 118 recordings, air-pocket scan, cross-fades between recordings and pitch curves are absent. See the [system guide](SYSTEM.md) for the current behavior.
 
 ## Installing
 

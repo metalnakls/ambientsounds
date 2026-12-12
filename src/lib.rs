@@ -5,13 +5,11 @@
 //! biome, then the mod's own region conditions easing a bed's volume up or down.
 //! This slice carries the `cave` and the `wind` bed and the regions that decide
 //! them (`cave`, `cave.ambience`, `surface`, `sky`, `storm.close`), plays them
-//! through the game's music layers, and holds vanilla's own music back while a
-//! bed is audible.
+//! alongside vanilla music through the game's looping layers.
 //!
 //! [`runtime`] is the pure engine — the conditions, the numbers from the jar's
 //! `basic/engine.json`, the cadence, the easing and the ducking — with its own
-//! tests and no `mod_api` types; it is byte-identical to the retired `.hnmod`'s
-//! `runtime.rs`. [`support`] is the glue: the world reads and the `/ambientsounds`
+//! tests and no `mod_api` types. [`support`] is the glue: the world reads and the `/ambientsounds`
 //! harness surface. This file is the one `impl Hooks`.
 //!
 //! The two `.ogg` takes and their `sounds.json` entries travel in the same
@@ -20,7 +18,7 @@ pub mod runtime;
 pub mod support;
 
 use mod_api::{
-    self, ClientHost, ClientLevelLoadEvent, Flow, Hooks, MusicEvent, MusicLayersEvent,
+    self, ClientHost, ClientLevelLoadEvent, Flow, Hooks, MusicLayersEvent,
     RegisterCommandsEvent, Registrar, RegistrationContext, RunModCommandEvent, ServerHost,
 };
 
@@ -35,12 +33,6 @@ impl Hooks for Mod {
     /// key only).
     fn register(&self, registrar: &mut dyn Registrar, _context: &RegistrationContext) {
         support::declare_settings(registrar);
-    }
-
-    /// Vanilla's music choice, once a client tick: a bed playing hands back no
-    /// track and volume 0 (`SelectMusicEvent`).
-    fn music(&self, host: &dyn ClientHost, event: &mut MusicEvent<'_>) {
-        support::music(host, event);
     }
 
     /// Once a client tick: the engine's cadence, and the beds as looping layers.

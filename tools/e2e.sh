@@ -16,12 +16,7 @@
 #   * the classification, from `/ambientsounds status` (the port's own read of
 #     sky exposure, depth, weather and biome);
 #   * that the beds are handed to the game, from the same status line's
-#     `layers=` (what the port pushed this tick) and `music_held=`;
-#   * that vanilla's music is held back, from `vanilla=held` plus the
-#     `music_received`/`music_held` the music hook recorded. The prepared 26.3
-#     resources carry no vanilla sounds (see notes.md), so no vanilla track can
-#     start here and `status.music` stays null in both states; the hook's own
-#     input is the evidence that it ran and was overridden.
+#     `layers=` (what the port pushed this tick).
 #
 # Every mod command is typed with `ctl chat "/cmd"` because `ctl command` runs
 # the console path and bypasses `run_mod_command`.
@@ -296,18 +291,12 @@ cave_leg() {
     expect_above current "$first"
     wait_for current 0.500
     expect_near aimed 0.500 0.0001
-    expect vanilla held
-    expect music_held 1
     layer_gain "$CAVE_BED"
     expect_value_above "$GAIN" 0.400 "the cave layer gain"
     no_layer "$WIND_BED"
     echo "  the port holds $(field layers)"
     census_note
-    case "$(field music_received)" in
-        minecraft:music.*) ;;
-        *) fail "the music hook saw '$(field music_received)', not a vanilla music event" ;;
-    esac
-    echo "  the music hook saw $(field music_received) and held it (music_held=$(field music_held))"
+
 }
 
 # The surface leg: the cave bed fades out and nothing takes its place in clear
@@ -321,8 +310,7 @@ surface_leg() {
     expect_at_least region_surface 0.800
     expect_below relative 15
     # The aim is the new environment at once; the bed itself fades out over the
-    # mod's 0.005 a tick, so it is still audible for a moment and vanilla's music
-    # stays held until it is gone.
+    # mod's 0.005 a tick, so it is still audible for a moment.
     expect_near aimed 0.000 0.0001
     local before
     before=$(field cave)
@@ -333,8 +321,6 @@ surface_leg() {
     wait_until_at_most cave 0.000
     status
     expect bed none
-    expect vanilla plays
-    expect music_held 0
     no_layer "$CAVE_BED"
     no_layer "$WIND_BED"
     echo "  the cave bed faded to $(field cave) and the port holds no layer"
@@ -358,7 +344,6 @@ weather_leg() {
     expect bed wind
     wait_for wind 0.400
     expect_near wind 0.400 0.001
-    expect vanilla held
     layer_gain "$WIND_BED"
     expect_value_near "$GAIN" 0.400 0.010 "the wind layer gain"
     no_layer "$CAVE_BED"
@@ -379,7 +364,6 @@ void_leg() {
     ctl wait 40 >/dev/null
     status
     expect current 0.000
-    expect vanilla plays
     no_layer "$CAVE_BED"
     no_layer "$WIND_BED"
     echo "  the End: bed=$(field bed), no layer held"
@@ -399,7 +383,6 @@ disabled_leg() {
     wait_until_at_most cave 0.000
     status
     expect bed none
-    expect vanilla plays
     no_layer "$CAVE_BED"
     echo "  engine off in the same cave: $(field bed), cave=$(field cave), no layer held"
     say "ambientsounds engine on"
@@ -441,4 +424,4 @@ weather_leg
 void_leg
 disabled_leg
 
-echo "PASS: underground the cave bed is held at 0.500 while vanilla's music is held back, above ground it fades to 0.000 and the layer is dropped, a thunderstorm hands over to the wind bed at 0.400, the End holds no bed, and a disabled engine holds nothing"
+echo "PASS: underground the cave bed is held at 0.500, above ground it fades to 0.000 and the layer is dropped, a thunderstorm hands over to the wind bed at 0.400, the End holds no bed, and a disabled engine holds nothing"

@@ -1,5 +1,5 @@
 //! Game glue for AmbientSounds: the environment scan, the two beds handed to the
-//! music manager, the vanilla-music suppression and the `/ambientsounds` surface.
+//! music manager and the `/ambientsounds` surface.
 //!
 //! The rules live in [`crate::runtime`]; this module reads the world through the
 //! SDK's client hosts and feeds the engine. The two decisions that can be checked
@@ -18,7 +18,6 @@ use mod_api::Flow;
 use mod_api::Heightmap;
 use mod_api::Host;
 use mod_api::LevelRef;
-use mod_api::MusicEvent;
 use mod_api::MusicLayer;
 use mod_api::MusicLayersEvent;
 use mod_api::Registrar;
@@ -54,11 +53,6 @@ static LOADED: AtomicBool = AtomicBool::new(false);
 /// A `/ambientsounds rescan` was asked for on the command's side and the next
 /// client tick owes the scan (the command cannot read the client's own world).
 static RESCAN: AtomicBool = AtomicBool::new(false);
-
-/// The track the game chose on the last music tick (evidence for the e2e that the
-/// hook saw vanilla's choice), and whether it was held back.
-static MUSIC_SEEN: Mutex<Option<String>> = Mutex::new(None);
-static MUSIC_HELD: AtomicBool = AtomicBool::new(false);
 
 /// The layers this mod handed to the music manager on the last client tick, so
 /// the command can report them from the server thread.
@@ -295,23 +289,8 @@ fn sample(host: &dyn ClientHost) -> Option<Sample> {
 }
 
 // ---------------------------------------------------------------------------
-// The two music hooks
+// Ambient layers
 // ---------------------------------------------------------------------------
-
-/// Once a client tick, before the music manager's own choice: vanilla's track is
-/// held back while a bed plays (`SelectMusicEvent`).
-pub fn music(host: &dyn ClientHost, event: &mut MusicEvent<'_>) {
-    load_settings(host);
-    if let Ok(mut seen) = MUSIC_SEEN.lock() {
-        *seen = event.music.as_ref().map(|music| music.sound.clone());
-    }
-    let held = engine().suppresses_vanilla();
-    MUSIC_HELD.store(held, Ordering::Relaxed);
-    if held {
-        *event.music = None;
-        event.volume = 0.0;
-    }
-}
 
 /// Once a client tick, before the music manager ticks its layers: the engine's
 /// cadence (a scan every 40 ticks, an aim every 4, an eased step every tick) and
@@ -360,9 +339,7 @@ pub fn client_level_load() {
 // ---------------------------------------------------------------------------
 
 /// The engine's status line, plus what this mod's own state says about it:
-/// `layers` are the beds it handed the music manager on the last client tick,
-/// `music_received` is the track the game chose and `music_held` whether a bed
-/// held it back.
+/// `layers` lists the beds handed to the music manager on the last client tick.
 pub fn status_line() -> String {
     let mut line = engine().status();
     let layers: Vec<String> = LAYERS
@@ -381,17 +358,6 @@ pub fn status_line() -> String {
             layers.join(",")
         }
     ));
-    let seen = MUSIC_SEEN
-        .lock()
-        .ok()
-        .and_then(|seen| seen.clone())
-        .unwrap_or_else(|| "none".to_owned());
-    let held = if MUSIC_HELD.load(Ordering::Relaxed) {
-        "1"
-    } else {
-        "0"
-    };
-    line.push_str(&format!(" music_received={seen} music_held={held}"));
     line
 }
 

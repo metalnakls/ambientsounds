@@ -604,12 +604,6 @@ impl Engine {
         layers
     }
 
-    /// Whether vanilla's music is held back: any bed is audible
-    /// (`SelectMusicEvent` gets `None` and volume 0 while a bed plays).
-    pub fn suppresses_vanilla(&self) -> bool {
-        self.enabled && duck(self.current).audible()
-    }
-
     /// Turn the engine on or off, as the setting does.
     pub fn set_enabled(&mut self, on: bool) {
         self.enabled = on;
@@ -646,12 +640,6 @@ impl Engine {
             played.cave,
             played.wind,
         );
-        let vanilla = if self.suppresses_vanilla() {
-            "held"
-        } else {
-            "plays"
-        };
-        line.push_str(&format!(" vanilla={vanilla}"));
         if let Some(environment) = &self.environment {
             line.push_str(&format!(
                 " region_cave={:.3} region_ambience={:.3} region_surface={:.3} \
@@ -987,7 +975,7 @@ mod tests {
         assert_eq!(engine.aimed, Beds::default());
         assert_eq!(engine.tick(), Beds::default());
         assert!(engine.layers().is_empty());
-        assert!(!engine.suppresses_vanilla());
+        assert!(engine.layers().is_empty());
     }
 
     #[test]
@@ -1022,18 +1010,18 @@ mod tests {
     }
 
     #[test]
-    fn vanilla_music_is_held_back_only_while_a_bed_is_audible() {
+    fn ambient_layers_start_only_after_the_first_audible_tick() {
         let mut engine = Engine::new();
         engine.observe(cave_sample());
         engine.aim();
-        assert!(!engine.suppresses_vanilla(), "silent before the first tick");
+        assert!(engine.layers().is_empty(), "silent before the first tick");
         engine.tick();
-        assert!(engine.suppresses_vanilla(), "the ramp has started");
+        assert!(!engine.layers().is_empty(), "the ramp has started");
         let mut silent = Engine::new();
         silent.observe(ground_sample());
         silent.aim();
         silent.tick();
-        assert!(!silent.suppresses_vanilla());
+        assert!(silent.layers().is_empty());
     }
 
     #[test]
@@ -1115,7 +1103,6 @@ mod tests {
         assert!(line.contains("relative=-40.0"), "{line}");
         assert!(line.contains("aimed=0.500"), "{line}");
         assert!(line.contains("current=0.500"), "{line}");
-        assert!(line.contains("vanilla=held"), "{line}");
     }
 
     #[test]
