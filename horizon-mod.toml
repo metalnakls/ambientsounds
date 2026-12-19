@@ -25,7 +25,7 @@ capabilities = ["registries"]
 
 [native]
 game = "26.3"
-# SDK bf464bba60f2544154f0e28877639941b3f64bd4 (package_format 6, content_api "0.2"),
+# SDK bc1a144114008780a45596aee61880bbedf95a84 (package_format 6, content_api "0.2"),
 # and the mixins revision that SDK was cut with; both exact 40-hex.
-horizon = "bf464bba60f2544154f0e28877639941b3f64bd4"
+horizon = "bc1a144114008780a45596aee61880bbedf95a84"
 mixins = "4b21053b491513f3991272cca1898e39889de06c"
